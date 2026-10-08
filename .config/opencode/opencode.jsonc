@@ -261,10 +261,15 @@
   // Agent rules append after the global array; a shipped read-only or deny-all
   // posture must be restated here to survive the global allows.
   "agents": {
-    // Plan: shell denied; edits limited to its plan drafts and the project
-    // scratch directory. `~/.opencode/plan` is outside the project and a
-    // worktree session runs outside the checkout, so both boundaries are
-    // opened explicitly or those edits stall at an external-directory prompt.
+    // Plan: shell denied; edits are hard-limited to the plan drafts
+    // directory. The plan-directory guard denies every other path before
+    // these rules are consulted (verified 2026-10-08: an edit allow for
+    // ~/project/tmp/** never takes effect), so the scratch edit grant is
+    // deliberately absent — write scratch from build mode. `~/.opencode/plan`
+    // sits outside the project, so its edit and external boundaries are
+    // opened explicitly (both verified working); the scratch external
+    // boundary stays because plan-mode reads of ~/project/tmp from a
+    // worktree session still cross it.
     "plan": {
       "model": "opencode-go/mimo-v2.6-flash",
       "mode": "primary",
@@ -275,7 +280,6 @@
           "resource": "~/.opencode/plan/**",
           "effect": "allow",
         },
-        { "action": "edit", "resource": "~/project/tmp/**", "effect": "allow" },
         {
           "action": "external_directory",
           "resource": "~/.opencode/plan/*",
