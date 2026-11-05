@@ -7,7 +7,7 @@
   "$schema": "https://opencode.ai/config.json",
 
   // --- Session defaults -----------------------------------------------------
-  "model": "opencode-go/mimo-v2.6-flash",
+  "model": "opencode-go/deepseek-v4.1-flash",
   "default_agent": "plan",
   "share": "disabled",
   "formatter": true,
@@ -28,8 +28,15 @@
   // denies it still needs (see `build` for why avoiding that is simpler).
   "permissions": [
     // ---- External directory boundaries ----
-    // A path outside the project needs one of these before read, edit, or
-    // shell will consider it.
+    // V2's default allows external_directory, so the catch-all restores a
+    // prompt. Narrow allows follow; the private repository resolves to
+    // ~/project-tmp through the .tmp symlink.
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    {
+      "action": "external_directory",
+      "resource": "~/project-tmp/*",
+      "effect": "allow",
+    },
     {
       "action": "external_directory",
       "resource": "~/go/pkg/mod/*",
@@ -40,6 +47,15 @@
       "resource": "/tmp/opencode/*",
       "effect": "allow",
     },
+
+    // ---- Subagents ----
+    // The build agent may start review or explore; the agent rules below
+    // narrow this further. Other agents are denied subagents.
+    { "action": "subagent", "resource": "*", "effect": "ask" },
+
+    // ---- Network ----
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    { "action": "websearch", "resource": "*", "effect": "ask" },
 
     // ---- Read ----
     // Path rules: allow everything, then deny credentials. Mirrors Edit below;
@@ -102,9 +118,19 @@
     // Catch-all: any command no rule below allows prompts.
     { "action": "shell", "resource": "*", "effect": "ask" },
 
-    // Toolchain; `go run` compiles and executes arbitrary code, so it prompts.
-    { "action": "shell", "resource": "go *", "effect": "allow" },
+    // Toolchain: build and test are routine; module fetches and code
+    // generation can reach the network or execute code, so they prompt.
+    { "action": "shell", "resource": "go build *", "effect": "allow" },
+    { "action": "shell", "resource": "go test *", "effect": "allow" },
+    { "action": "shell", "resource": "go vet *", "effect": "allow" },
+    { "action": "shell", "resource": "go fmt *", "effect": "allow" },
+    { "action": "shell", "resource": "go doc *", "effect": "allow" },
+    { "action": "shell", "resource": "go list *", "effect": "allow" },
+    { "action": "shell", "resource": "go env *", "effect": "allow" },
     { "action": "shell", "resource": "go run *", "effect": "ask" },
+    { "action": "shell", "resource": "go generate *", "effect": "ask" },
+    { "action": "shell", "resource": "go mod *", "effect": "ask" },
+    { "action": "shell", "resource": "go get *", "effect": "ask" },
     { "action": "shell", "resource": "gofmt *", "effect": "allow" },
     { "action": "shell", "resource": "golangci-lint *", "effect": "allow" },
     { "action": "shell", "resource": "goimports *", "effect": "allow" },
@@ -143,9 +169,10 @@
     { "action": "shell", "resource": "find *-fprint*", "effect": "deny" },
     { "action": "shell", "resource": "find *-fls*", "effect": "deny" },
 
-    // Create and copy; the secret guards cover copy operands.
+    // Create and copy; the secret guards cover copy operands. cp can
+    // overwrite or copy outside the project, so it prompts.
     { "action": "shell", "resource": "mkdir *", "effect": "allow" },
-    { "action": "shell", "resource": "cp *", "effect": "allow" },
+    { "action": "shell", "resource": "cp *", "effect": "ask" },
 
     // Inspect file contents; the secret guards cover these at any argument
     // position.
@@ -153,9 +180,8 @@
     { "action": "shell", "resource": "grep *", "effect": "allow" },
     { "action": "shell", "resource": "rg *", "effect": "allow" },
 
-    // Transform streams; `sort -o` and perl in-place flags are denied. `sed -i`
-    // reaches only agents that permit shell — plan, review, and explore deny
-    // it outright.
+    // Transform streams. In-place and general-purpose interpreters can write
+    // files or execute code, so they prompt or are denied.
     { "action": "shell", "resource": "head *", "effect": "allow" },
     { "action": "shell", "resource": "tail *", "effect": "allow" },
     { "action": "shell", "resource": "cmp *", "effect": "allow" },
@@ -168,9 +194,11 @@
     { "action": "shell", "resource": "comm *", "effect": "allow" },
 
     { "action": "shell", "resource": "sed *", "effect": "allow" },
-    { "action": "shell", "resource": "awk *", "effect": "allow" },
+    { "action": "shell", "resource": "sed *-i*", "effect": "deny" },
+    { "action": "shell", "resource": "sed *--in-place*", "effect": "deny" },
+    { "action": "shell", "resource": "awk *", "effect": "ask" },
 
-    { "action": "shell", "resource": "perl *", "effect": "allow" },
+    { "action": "shell", "resource": "perl *", "effect": "ask" },
     { "action": "shell", "resource": "perl *-i*", "effect": "deny" },
     { "action": "shell", "resource": "perl *-pi*", "effect": "deny" },
 
@@ -186,6 +214,8 @@
     { "action": "shell", "resource": "git rev-list *", "effect": "allow" },
     { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
     { "action": "shell", "resource": "git add *", "effect": "allow" },
+    { "action": "shell", "resource": "git add *-f*", "effect": "deny" },
+    { "action": "shell", "resource": "git add *--force*", "effect": "deny" },
     { "action": "shell", "resource": "git stash *", "effect": "allow" },
     { "action": "shell", "resource": "git stash clear*", "effect": "ask" },
     { "action": "shell", "resource": "git stash drop *", "effect": "ask" },
@@ -210,6 +240,8 @@
       "effect": "allow",
     },
     { "action": "shell", "resource": "git -C * add *", "effect": "allow" },
+    { "action": "shell", "resource": "git -C * add *-f*", "effect": "deny" },
+    { "action": "shell", "resource": "git -C * add *--force*", "effect": "deny" },
     { "action": "shell", "resource": "git -C * stash *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * stash clear*", "effect": "ask" },
     {
@@ -217,6 +249,13 @@
       "resource": "git -C * stash drop *",
       "effect": "ask",
     },
+
+    // A commit must prompt even on the tail of an allowed command. Shell
+    // resources are raw text, so `git add ... && git commit ...` would
+    // otherwise match the add allow above. Keep these after the allow
+    // rules and before the secret guards.
+    { "action": "shell", "resource": "git -C * commit *", "effect": "ask" },
+    { "action": "shell", "resource": "*&&*git*commit*", "effect": "ask" },
 
     // Removal always prompts: raw command text is never canonicalized, so a
     // `/tmp/opencode/*` allow would also match `/tmp/opencode/../..`.
@@ -257,6 +296,14 @@
     { "action": "shell", "resource": "*/.docker*", "effect": "deny" },
   ],
 
+  // --- Policies -------------------------------------------------------------
+  // Hard blocks that a saved "Allow always" cannot override.
+  "policies": [
+    { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git -C * push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+  ],
+
   // --- Agents ---------------------------------------------------------------
   // Agent rules append after the global array; a shipped read-only or deny-all
   // posture must be restated here to survive the global allows.
@@ -268,10 +315,10 @@
     // deliberately absent — write scratch from build mode. `~/.opencode/plan`
     // sits outside the project, so its edit and external boundaries are
     // opened explicitly (both verified working); the scratch external
-    // boundary stays because plan-mode reads of ~/project/tmp from a
+    // boundary stays because plan-mode reads of ~/project-tmp from a
     // worktree session still cross it.
     "plan": {
-      "model": "opencode-go/mimo-v2.6-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "mode": "primary",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -287,9 +334,10 @@
         },
         {
           "action": "external_directory",
-          "resource": "~/project/tmp/*",
+          "resource": "~/project-tmp/*",
           "effect": "allow",
         },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
       ],
     },
@@ -298,39 +346,46 @@
     // after the global credential denies and defeat them. The global array
     // already grants edit with those denies intact.
     "build": {
-      "model": "opencode-go/mimo-v2.6-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "mode": "primary",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "review", "effect": "allow" },
+        { "action": "subagent", "resource": "explore", "effect": "allow" },
+      ],
     },
 
     // Review: read-only. Shell is denied alongside edit because `sed -i`, `cp`,
     // redirections, and `go run` reach files without ever matching edit.
     "review": {
       "description": "Reviews changes for correctness, regressions, and missing tests",
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/glm-5.3-flash",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
 
     // Auxiliary agents: model overrides, plus restated restrictions for the
     // read-only ones. general and compaction keep their shipped rules.
-    "general": { "model": "opencode-go/mimo-v2.6-flash" },
+    "general": { "model": "opencode-go/deepseek-v4.1-flash" },
     "explore": {
-      "model": "opencode-go/mimo-v2.6-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
-    "compaction": { "model": "opencode-go/mimo-v2.6-flash" },
+    "compaction": { "model": "opencode-go/deepseek-v4.1-flash" },
     "title": {
-      "model": "opencode-go/mimo-v2.6-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "opencode-go/mimo-v2.6-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
