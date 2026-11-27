@@ -1,15 +1,24 @@
 // Global OpenCode configuration.
 //
-// Sections: session defaults, permissions, agents. Rule order is behavior:
-// within an array the last match wins, and agent rules load after the global
-// ones, so reordering this file changes what it allows.
+// Sections: providers, session defaults, permissions, policies, agents. Order
+// is behavior: the last matching rule wins, and agent rules load after global
+// ones, so reordering changes what this file allows.
 {
   "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "commandcode": {
+      "headers": {
+        "x-cmd-zdr": "1",
+      },
+    },
+  },
 
   // --- Session defaults -----------------------------------------------------
-  "model": "opencode-go/deepseek-v4.1-flash",
+  "model": "commandcode/deepseek/deepseek-v4.1-flash",
   "default_agent": "plan",
   "share": "disabled",
+  // Schedules and automations run in UTC.
+  "timezone": "UTC",
   "formatter": true,
   "watcher": {
     "ignore": [
@@ -18,19 +27,19 @@
       "coverage/**",
       ".next/**",
       "tmp/**",
+      ".tmp/**",
+      "target/**",
     ],
   },
 
   // --- Permissions ----------------------------------------------------------
-  // One flat ordered array; the last match wins, and directory boundaries are
-  // checked before the action rules below. An agent's own rules are appended
-  // after this array, so an agent that declares a broad allow must restate the
-  // denies it still needs (see `build` for why avoiding that is simpler).
+  // One ordered array; the last match wins. External directory boundaries are
+  // checked before read/edit. Agent rules append after this array, so a broad
+  // agent allow must restate the denies it still needs.
   "permissions": [
     // ---- External directory boundaries ----
-    // V2's default allows external_directory, so the catch-all restores a
-    // prompt. Narrow allows follow; the private repository resolves to
-    // ~/project-tmp through the .tmp symlink.
+    // V2 allows external_directory by default; the catch-all restores a prompt.
+    // The private repository resolves to ~/project-tmp through .tmp.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
     {
       "action": "external_directory",
@@ -49,8 +58,7 @@
     },
 
     // ---- Subagents ----
-    // The build agent may start review or explore; the agent rules below
-    // narrow this further. Other agents are denied subagents.
+    // Only build may start subagents; it allows review and explore.
     { "action": "subagent", "resource": "*", "effect": "ask" },
 
     // ---- Network ----
@@ -58,8 +66,8 @@
     { "action": "websearch", "resource": "*", "effect": "ask" },
 
     // ---- Read ----
-    // Path rules: allow everything, then deny credentials. Mirrors Edit below;
-    // keep the two lists in lockstep. `.env.example` is the only env exception.
+    // Read: allow all, then deny credentials. Keep in lockstep with Edit;
+    // `.env.example` is the only exception.
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
@@ -69,6 +77,8 @@
     { "action": "read", "resource": "*.key", "effect": "deny" },
     { "action": "read", "resource": "*.p12", "effect": "deny" },
     { "action": "read", "resource": "*.pfx", "effect": "deny" },
+    { "action": "read", "resource": "*.jks", "effect": "deny" },
+    { "action": "read", "resource": "*.keystore", "effect": "deny" },
     { "action": "read", "resource": "*.netrc", "effect": "deny" },
     { "action": "read", "resource": "*.npmrc", "effect": "deny" },
     { "action": "read", "resource": "*git-credentials", "effect": "deny" },
@@ -82,11 +92,17 @@
     { "action": "read", "resource": "~/.aws/**", "effect": "deny" },
     { "action": "read", "resource": "~/.kube/**", "effect": "deny" },
     { "action": "read", "resource": "~/.docker/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.m2/settings*.xml", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/gh/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.gnupg/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.pgpass", "effect": "deny" },
+    { "action": "read", "resource": "~/.my.cnf", "effect": "deny" },
+    { "action": "read", "resource": "~/.vault-token", "effect": "deny" },
+    { "action": "read", "resource": "~/.pypirc", "effect": "deny" },
 
     // ---- Edit ----
-    // Same resource set as Read (keep in lockstep); also covers write and
-    // patch. Restate this credential set in any agent that declares its own
-    // broad allow, which is appended last.
+    // Same set as Read; also covers write and patch. Any agent with a broad
+    // edit allow must restate these denies.
     { "action": "edit", "resource": "*", "effect": "allow" },
     { "action": "edit", "resource": "*.env", "effect": "deny" },
     { "action": "edit", "resource": "*.env.*", "effect": "deny" },
@@ -96,6 +112,8 @@
     { "action": "edit", "resource": "*.key", "effect": "deny" },
     { "action": "edit", "resource": "*.p12", "effect": "deny" },
     { "action": "edit", "resource": "*.pfx", "effect": "deny" },
+    { "action": "edit", "resource": "*.jks", "effect": "deny" },
+    { "action": "edit", "resource": "*.keystore", "effect": "deny" },
     { "action": "edit", "resource": "*.netrc", "effect": "deny" },
     { "action": "edit", "resource": "*.npmrc", "effect": "deny" },
     { "action": "edit", "resource": "*git-credentials", "effect": "deny" },
@@ -109,17 +127,23 @@
     { "action": "edit", "resource": "~/.aws/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.kube/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.docker/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.m2/settings*.xml", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/gh/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.gnupg/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.pgpass", "effect": "deny" },
+    { "action": "edit", "resource": "~/.my.cnf", "effect": "deny" },
+    { "action": "edit", "resource": "~/.vault-token", "effect": "deny" },
+    { "action": "edit", "resource": "~/.pypirc", "effect": "deny" },
 
     // ---- Shell ----
-    // The resource is the raw command text, matched as a whole string. Order:
-    // catch-all, allowlist, per-command guards, then the secret guards, which
-    // must stay last.
+    // Shell resources are scanner-produced strings; compounds can produce
+    // several. Order: catch-all, allowlist, per-command guards, then secrets.
 
-    // Catch-all: any command no rule below allows prompts.
+    // Catch-all: unlisted commands prompt.
     { "action": "shell", "resource": "*", "effect": "ask" },
 
-    // Toolchain: build and test are routine; module fetches and code
-    // generation can reach the network or execute code, so they prompt.
+    // Toolchain: build and test allow; fetches and code generation prompt
+    // because they can reach the network or execute code.
     { "action": "shell", "resource": "go build *", "effect": "allow" },
     { "action": "shell", "resource": "go test *", "effect": "allow" },
     { "action": "shell", "resource": "go vet *", "effect": "allow" },
@@ -134,6 +158,22 @@
     { "action": "shell", "resource": "gofmt *", "effect": "allow" },
     { "action": "shell", "resource": "golangci-lint *", "effect": "allow" },
     { "action": "shell", "resource": "goimports *", "effect": "allow" },
+
+    // Maven for this workspace; it executes project code, so this is
+    // convenience, not isolation.
+    { "action": "shell", "resource": "mvn test *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn verify *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn clean package *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn -q test *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn -B test *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn -q verify *", "effect": "allow" },
+    { "action": "shell", "resource": "mvn -B verify *", "effect": "allow" },
+    {
+      "action": "shell",
+      "resource": "mvn -B clean package *",
+      "effect": "allow",
+    },
+
     {
       "action": "shell",
       "resource": "pnpm exec prettier *",
@@ -145,8 +185,8 @@
       "effect": "allow",
     },
 
-    // Working directory: a cd is inert — the prefixed command and the target
-    // directory are each checked on their own.
+    // Working directory: cd is inert; the prefixed command and target
+    // directory are checked separately.
     { "action": "shell", "resource": "cd *", "effect": "allow" },
 
     // Listing, counting, and lookup.
@@ -154,58 +194,74 @@
     { "action": "shell", "resource": "wc *", "effect": "allow" },
     { "action": "shell", "resource": "which *", "effect": "allow" },
 
-    // Output helpers: they run no program of their own. Whether a redirection
-    // counts as part of the command text is scanner-dependent and unverified;
-    // a secret path in any argument still trips the secret guards below.
+    // Output helpers; redirection handling is scanner-dependent, and
+    // secret-path arguments still hit the guards below.
     { "action": "shell", "resource": "echo *", "effect": "allow" },
     { "action": "shell", "resource": "printf *", "effect": "allow" },
 
     // Filesystem search; `-delete`, `-exec`, `-ok`, and the `-fprint` output
     // family are denied.
     { "action": "shell", "resource": "find *", "effect": "allow" },
-    { "action": "shell", "resource": "find *-delete*", "effect": "deny" },
-    { "action": "shell", "resource": "find *-exec*", "effect": "deny" },
-    { "action": "shell", "resource": "find *-ok*", "effect": "deny" },
-    { "action": "shell", "resource": "find *-fprint*", "effect": "deny" },
-    { "action": "shell", "resource": "find *-fls*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -delete*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -exec*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -ok*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -fprint*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -fls*", "effect": "deny" },
 
-    // Create and copy; the secret guards cover copy operands. cp can
-    // overwrite or copy outside the project, so it prompts.
+    // Create and copy; cp prompts because it can overwrite or copy outside the
+    // project.
     { "action": "shell", "resource": "mkdir *", "effect": "allow" },
     { "action": "shell", "resource": "cp *", "effect": "ask" },
 
-    // Inspect file contents; the secret guards cover these at any argument
-    // position.
+    // Inspect file contents; grep/diff recursion prompts because it does not
+    // name the files it reads.
     { "action": "shell", "resource": "cat *", "effect": "allow" },
     { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *-r*", "effect": "ask" },
+    { "action": "shell", "resource": "grep *-R*", "effect": "ask" },
     { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *--hidden*", "effect": "ask" },
+    { "action": "shell", "resource": "rg *-uu*", "effect": "ask" },
+    { "action": "shell", "resource": "rg *--pre*", "effect": "deny" },
 
-    // Transform streams. In-place and general-purpose interpreters can write
-    // files or execute code, so they prompt or are denied.
+    // Transform streams; in-place and general-purpose interpreters can write
+    // or execute, so they prompt or are denied.
     { "action": "shell", "resource": "head *", "effect": "allow" },
     { "action": "shell", "resource": "tail *", "effect": "allow" },
     { "action": "shell", "resource": "cmp *", "effect": "allow" },
     { "action": "shell", "resource": "diff *", "effect": "allow" },
+    { "action": "shell", "resource": "diff *-r*", "effect": "ask" },
     { "action": "shell", "resource": "cut *", "effect": "allow" },
 
     { "action": "shell", "resource": "sort *", "effect": "allow" },
-    { "action": "shell", "resource": "sort *-o*", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "sort *--compress-program*",
+      "effect": "deny",
+    },
+    { "action": "shell", "resource": "sort -o*", "effect": "deny" },
+    { "action": "shell", "resource": "sort * -o*", "effect": "deny" },
+    { "action": "shell", "resource": "sort --output*", "effect": "deny" },
+    { "action": "shell", "resource": "sort * --output*", "effect": "deny" },
     { "action": "shell", "resource": "uniq *", "effect": "allow" },
     { "action": "shell", "resource": "comm *", "effect": "allow" },
 
-    { "action": "shell", "resource": "sed *", "effect": "allow" },
-    { "action": "shell", "resource": "sed *-i*", "effect": "deny" },
-    { "action": "shell", "resource": "sed *--in-place*", "effect": "deny" },
+    // sed is general-purpose: `w` writes and `e` executes, so it prompts.
+    // In-place edits remain denied.
+    { "action": "shell", "resource": "sed *", "effect": "ask" },
+    { "action": "shell", "resource": "sed -i*", "effect": "deny" },
+    { "action": "shell", "resource": "sed * -i*", "effect": "deny" },
+    { "action": "shell", "resource": "sed --in-place*", "effect": "deny" },
+    { "action": "shell", "resource": "sed * --in-place*", "effect": "deny" },
     { "action": "shell", "resource": "awk *", "effect": "ask" },
 
     { "action": "shell", "resource": "perl *", "effect": "ask" },
     { "action": "shell", "resource": "perl *-i*", "effect": "deny" },
     { "action": "shell", "resource": "perl *-pi*", "effect": "deny" },
 
-    // Git: inspection, staging, and stash allow; history-changing commands
-    // prompt. `ask` is the commit gate, not a lock — an "Allow always" approval
-    // saves a durable project-scoped allow that no rule below can revoke; only
-    // a configured `deny` survives such an approval.
+    // Git: inspection, staging, and stash allow; history changes prompt.
+    // "Allow always" is durable; only a configured deny survives it. Push is
+    // hard-denied under Policies.
     { "action": "shell", "resource": "git show *", "effect": "allow" },
     { "action": "shell", "resource": "git log *", "effect": "allow" },
     { "action": "shell", "resource": "git diff *", "effect": "allow" },
@@ -214,21 +270,21 @@
     { "action": "shell", "resource": "git rev-list *", "effect": "allow" },
     { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
     { "action": "shell", "resource": "git add *", "effect": "allow" },
-    { "action": "shell", "resource": "git add *-f*", "effect": "deny" },
-    { "action": "shell", "resource": "git add *--force*", "effect": "deny" },
+    { "action": "shell", "resource": "git add -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git add * -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git add --force*", "effect": "deny" },
+    { "action": "shell", "resource": "git add * --force*", "effect": "deny" },
     { "action": "shell", "resource": "git stash *", "effect": "allow" },
     { "action": "shell", "resource": "git stash clear*", "effect": "ask" },
     { "action": "shell", "resource": "git stash drop *", "effect": "ask" },
-    { "action": "shell", "resource": "git push *", "effect": "ask" },
     { "action": "shell", "resource": "git reset *", "effect": "ask" },
     { "action": "shell", "resource": "git commit *", "effect": "ask" },
     { "action": "shell", "resource": "git restore *", "effect": "ask" },
     { "action": "shell", "resource": "git checkout *", "effect": "ask" },
 
-    // `git -C` mirrors. The repository argument stays unscoped: shell resources
-    // are raw text with no path expansion, and a pinned path would only break
-    // across hosts. Out-of-project repositories still prompt via the directory
-    // boundary. Subcommands without a mirror fall through to the catch-all.
+    // `git -C` mirrors. The repository stays unscoped because shell resources
+    // are raw text; out-of-project repositories still cross the directory
+    // boundary. Unmirrored subcommands fall through to the catch-all.
     { "action": "shell", "resource": "git -C * status *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * diff *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * log *", "effect": "allow" },
@@ -240,8 +296,18 @@
       "effect": "allow",
     },
     { "action": "shell", "resource": "git -C * add *", "effect": "allow" },
-    { "action": "shell", "resource": "git -C * add *-f*", "effect": "deny" },
-    { "action": "shell", "resource": "git -C * add *--force*", "effect": "deny" },
+    { "action": "shell", "resource": "git -C * add -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git -C * add * -f*", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "git -C * add --force*",
+      "effect": "deny",
+    },
+    {
+      "action": "shell",
+      "resource": "git -C * add * --force*",
+      "effect": "deny",
+    },
     { "action": "shell", "resource": "git -C * stash *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * stash clear*", "effect": "ask" },
     {
@@ -250,37 +316,31 @@
       "effect": "ask",
     },
 
-    // A commit must prompt even on the tail of an allowed command. Shell
-    // resources are raw text, so `git add ... && git commit ...` would
-    // otherwise match the add allow above. Keep these after the allow
-    // rules and before the secret guards.
+    // Fallback for unanalyzable compounds: a commit on the tail of an allowed
+    // command must still prompt. Keep before the secret guards.
     { "action": "shell", "resource": "git -C * commit *", "effect": "ask" },
     { "action": "shell", "resource": "*&&*git*commit*", "effect": "ask" },
 
-    // Removal always prompts: raw command text is never canonicalized, so a
-    // `/tmp/opencode/*` allow would also match `/tmp/opencode/../..`.
+    // Removal asks. Raw command text is not canonicalized, so a path allow
+    // could match `..` traversal; use a policy for a hard block.
     { "action": "shell", "resource": "rm *", "effect": "ask" },
 
-    // Secret guards — keep last. Substring-matched against the whole command
-    // text, so any argument position trips them, and an "Allow always" saved
-    // for an earlier rule still loses to these denies.
+    // Secret guards — keep last. Matched per command string, so any argument
+    // position trips them and a saved "Allow always" cannot override them.
     //
-    // No `.env.example` shell exception exists on purpose: a substring allow
-    // after the deny would also match `cat .env.example prod.env` and re-open
-    // it. The read/edit path rules above still open `.env.example`.
+    // No `.env.example` shell exception: a later substring allow would also
+    // match `cat .env.example prod.env`. The read/edit rules still open it.
     //
-    // Accepted over-match: `.env*` also catches text such as `process.env`, and
-    // `.key*` catches `Object.keys` — search code with the built-in grep/glob
-    // tools instead of shell.
-    //
-    // Heuristics, not a boundary: the grep tool is not path-guarded (its
-    // resource is the regex, not a path), and a directory-recursion search
-    // never names the files it prints. Keep secrets out of the repository.
+    // Over-match is accepted: `.env*` catches `process.env`; `.key*` catches
+    // `Object.keys`. Filename matching cannot stop expansion, quoting, or
+    // recursive reads; keep secrets out of the environment and the repository.
     { "action": "shell", "resource": "*.env*", "effect": "deny" },
     { "action": "shell", "resource": "*.pem*", "effect": "deny" },
     { "action": "shell", "resource": "*.key*", "effect": "deny" },
     { "action": "shell", "resource": "*.p12*", "effect": "deny" },
     { "action": "shell", "resource": "*.pfx*", "effect": "deny" },
+    { "action": "shell", "resource": "*.jks*", "effect": "deny" },
+    { "action": "shell", "resource": "*.keystore*", "effect": "deny" },
     { "action": "shell", "resource": "*.netrc*", "effect": "deny" },
     { "action": "shell", "resource": "*.npmrc*", "effect": "deny" },
     { "action": "shell", "resource": "*git-credentials*", "effect": "deny" },
@@ -294,31 +354,64 @@
     { "action": "shell", "resource": "*/.aws*", "effect": "deny" },
     { "action": "shell", "resource": "*/.kube*", "effect": "deny" },
     { "action": "shell", "resource": "*/.docker*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.m2/settings*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.config/gh*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.gnupg*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.pgpass*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.my.cnf*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.vault-token*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.pypirc*", "effect": "deny" },
+    { "action": "shell", "resource": "*proc*environ*", "effect": "deny" },
   ],
 
   // --- Policies -------------------------------------------------------------
-  // Hard blocks that a saved "Allow always" cannot override.
+  // Hard blocks that a saved "Allow always" cannot override. Matching is on
+  // the command string, so nested execution is not covered.
   "policies": [
     { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git -C * push *", "effect": "deny" },
+    {
+      "action": "tool.use",
+      "resource": "shell:git -C * push *",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git -c * push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git --git-dir* push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git --work-tree* push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*/git push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*/git * push*",
+      "effect": "deny",
+    },
     { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/sudo *", "effect": "deny" },
   ],
 
   // --- Agents ---------------------------------------------------------------
   // Agent rules append after the global array; a shipped read-only or deny-all
-  // posture must be restated here to survive the global allows.
+  // posture must be restated to survive the global allows.
   "agents": {
-    // Plan: shell denied; edits are hard-limited to the plan drafts
-    // directory. The plan-directory guard denies every other path before
-    // these rules are consulted (verified 2026-10-08: an edit allow for
-    // ~/project/tmp/** never takes effect), so the scratch edit grant is
-    // deliberately absent — write scratch from build mode. `~/.opencode/plan`
-    // sits outside the project, so its edit and external boundaries are
-    // opened explicitly (both verified working); the scratch external
-    // boundary stays because plan-mode reads of ~/project-tmp from a
-    // worktree session still cross it.
+    // Plan: shell denied; edits limited to ~/.opencode/plan, which sits outside
+    // the project, so its edit and external boundaries are opened explicitly.
+    // Project-tmp stays readable for worktree sessions.
     "plan": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "mode": "primary",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -342,11 +435,10 @@
       ],
     },
 
-    // Build: no local rules on purpose — a broad allow here would be appended
-    // after the global credential denies and defeat them. The global array
-    // already grants edit with those denies intact.
+    // Build: no local edit rules; a broad allow would append after the global
+    // credential denies and defeat them.
     "build": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "mode": "primary",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
@@ -355,11 +447,12 @@
       ],
     },
 
-    // Review: read-only. Shell is denied alongside edit because `sed -i`, `cp`,
-    // redirections, and `go run` reach files without ever matching edit.
+    // Review: read-only. Shell is denied with edit because in-place edits,
+    // copies, redirections, and interpreters can write without an edit check.
     "review": {
       "description": "Reviews changes for correctness, regressions, and missing tests",
-      "model": "opencode-go/glm-5.3-flash",
+      "system": "Review against the governing documents. Report findings with severity and file references. Do not edit files.",
+      "model": "commandcode/z-ai/glm-5.3-flash",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -368,24 +461,29 @@
       ],
     },
 
-    // Auxiliary agents: model overrides, plus restated restrictions for the
-    // read-only ones. general and compaction keep their shipped rules.
-    "general": { "model": "opencode-go/deepseek-v4.1-flash" },
+    // Auxiliary agents: model overrides plus restated restrictions. general
+    // re-denies subagents because the global ask follows its shipped rule.
+    "general": {
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+      ],
+    },
     "explore": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
-    "compaction": { "model": "opencode-go/deepseek-v4.1-flash" },
+    "compaction": { "model": "commandcode/deepseek/deepseek-v4.1-flash" },
     "title": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
