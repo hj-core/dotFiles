@@ -199,11 +199,11 @@
     { "action": "shell", "resource": "echo *", "effect": "allow" },
     { "action": "shell", "resource": "printf *", "effect": "allow" },
 
-    // Filesystem search; `-delete`, `-exec`, `-ok`, and the `-fprint` output
-    // family are denied.
+    // Filesystem search; `-exec` prompts because read-only uses are common.
+    // `-delete`, `-ok`, and the `-fprint` output family remain denied.
     { "action": "shell", "resource": "find *", "effect": "allow" },
     { "action": "shell", "resource": "find * -delete*", "effect": "deny" },
-    { "action": "shell", "resource": "find * -exec*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -exec*", "effect": "ask" },
     { "action": "shell", "resource": "find * -ok*", "effect": "deny" },
     { "action": "shell", "resource": "find * -fprint*", "effect": "deny" },
     { "action": "shell", "resource": "find * -fls*", "effect": "deny" },
@@ -247,17 +247,18 @@
     { "action": "shell", "resource": "comm *", "effect": "allow" },
 
     // sed is general-purpose: `w` writes and `e` executes, so it prompts.
-    // In-place edits remain denied.
+    // In-place edits prompt as well: they are no longer hard-denied, so an
+    // approval covers them and a refuse still stops them.
     { "action": "shell", "resource": "sed *", "effect": "ask" },
-    { "action": "shell", "resource": "sed -i*", "effect": "deny" },
-    { "action": "shell", "resource": "sed * -i*", "effect": "deny" },
-    { "action": "shell", "resource": "sed --in-place*", "effect": "deny" },
-    { "action": "shell", "resource": "sed * --in-place*", "effect": "deny" },
+    { "action": "shell", "resource": "sed -i*", "effect": "ask" },
+    { "action": "shell", "resource": "sed * -i*", "effect": "ask" },
+    { "action": "shell", "resource": "sed --in-place*", "effect": "ask" },
+    { "action": "shell", "resource": "sed * --in-place*", "effect": "ask" },
     { "action": "shell", "resource": "awk *", "effect": "ask" },
 
     { "action": "shell", "resource": "perl *", "effect": "ask" },
-    { "action": "shell", "resource": "perl *-i*", "effect": "deny" },
-    { "action": "shell", "resource": "perl *-pi*", "effect": "deny" },
+    { "action": "shell", "resource": "perl *-i*", "effect": "ask" },
+    { "action": "shell", "resource": "perl *-pi*", "effect": "ask" },
 
     // Git: inspection, staging, and stash allow; history changes prompt.
     // "Allow always" is durable; only a configured deny survives it. Push is
