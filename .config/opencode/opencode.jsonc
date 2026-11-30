@@ -14,9 +14,12 @@
   },
 
   // --- Session defaults -----------------------------------------------------
-  "model": "commandcode/deepseek/deepseek-v4.1-flash",
+  "model": "opencode-go/deepseek-v4.1-flash",
   "default_agent": "plan",
   "share": "disabled",
+  "compaction": {
+      "auto": false
+  },
   // Schedules and automations run in UTC.
   "timezone": "UTC",
   "formatter": true,
@@ -412,7 +415,7 @@
     // the project, so its edit and external boundaries are opened explicitly.
     // Project-tmp stays readable for worktree sessions.
     "plan": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "mode": "primary",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -439,7 +442,7 @@
     // Build: no local edit rules; a broad allow would append after the global
     // credential denies and defeat them.
     "build": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "mode": "primary",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
@@ -453,7 +456,7 @@
     "review": {
       "description": "Reviews changes for correctness, regressions, and missing tests",
       "system": "Review against the governing documents. Report findings with severity and file references. Do not edit files.",
-      "model": "commandcode/z-ai/glm-5.3-flash",
+      "model": "opencode-go/hungerg-free",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -465,26 +468,26 @@
     // Auxiliary agents: model overrides plus restated restrictions. general
     // re-denies subagents because the global ask follows its shipped rule.
     "general": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
     "explore": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
-    "compaction": { "model": "commandcode/deepseek/deepseek-v4.1-flash" },
+    "compaction": { "model": "opencode-go/deepseek-v4.1-flash" },
     "title": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
