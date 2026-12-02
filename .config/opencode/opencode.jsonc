@@ -1,8 +1,8 @@
 // Global OpenCode configuration.
 //
-// Sections: providers, session defaults, permissions, policies, agents. Order
-// is behavior: the last matching rule wins, and agent rules load after global
-// ones, so reordering changes what this file allows.
+// Sections: providers, session defaults, permissions, policies, agents. The
+// last matching rule wins, and agent rules load after global ones, so
+// reordering changes what this file allows.
 {
   "$schema": "https://opencode.ai/config.json",
   "providers": {
@@ -18,7 +18,7 @@
   "default_agent": "plan",
   "share": "disabled",
   "compaction": {
-      "auto": false
+    "auto": false,
   },
   // Schedules and automations run in UTC.
   "timezone": "UTC",
@@ -61,16 +61,17 @@
     },
 
     // ---- Subagents ----
-    // Only build may start subagents; it allows review and explore.
+    // Prompt by default. Build allows review and explore and denies the rest.
     { "action": "subagent", "resource": "*", "effect": "ask" },
 
     // ---- Network ----
+    // Fetching and searching prompt; no site is pre-approved.
     { "action": "webfetch", "resource": "*", "effect": "ask" },
     { "action": "websearch", "resource": "*", "effect": "ask" },
 
     // ---- Read ----
-    // Read: allow all, then deny credentials. Keep in lockstep with Edit;
-    // `.env.example` is the only exception.
+    // Allow all reads, then deny credentials. Mirror this list in Edit;
+    // `.env.example` is the only allow among the denials.
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
@@ -104,7 +105,7 @@
     { "action": "read", "resource": "~/.pypirc", "effect": "deny" },
 
     // ---- Edit ----
-    // Same set as Read; also covers write and patch. Any agent with a broad
+    // Mirror Read; edit also covers write and patch. An agent with a broad
     // edit allow must restate these denies.
     { "action": "edit", "resource": "*", "effect": "allow" },
     { "action": "edit", "resource": "*.env", "effect": "deny" },
@@ -162,8 +163,7 @@
     { "action": "shell", "resource": "golangci-lint *", "effect": "allow" },
     { "action": "shell", "resource": "goimports *", "effect": "allow" },
 
-    // Maven for this workspace; it executes project code, so this is
-    // convenience, not isolation.
+    // Maven runs project code; these allows are convenience, not isolation.
     { "action": "shell", "resource": "mvn test *", "effect": "allow" },
     { "action": "shell", "resource": "mvn verify *", "effect": "allow" },
     { "action": "shell", "resource": "mvn clean package *", "effect": "allow" },
@@ -177,6 +177,7 @@
       "effect": "allow",
     },
 
+    // Formatters used by the UI tooling.
     {
       "action": "shell",
       "resource": "pnpm exec prettier *",
@@ -201,9 +202,11 @@
     // secret-path arguments still hit the guards below.
     { "action": "shell", "resource": "echo *", "effect": "allow" },
     { "action": "shell", "resource": "printf *", "effect": "allow" },
+    { "action": "shell", "resource": "true", "effect": "allow" },
 
-    // Filesystem search; `-exec` prompts because read-only uses are common.
-    // `-delete`, `-ok`, and the `-fprint` output family remain denied.
+    // Filesystem search. `-exec` prompts: read-only uses are common, but the
+    // flag can execute code. `-delete`, `-ok`, `-fprint*`, and `-fls*` remain
+    // denied.
     { "action": "shell", "resource": "find *", "effect": "allow" },
     { "action": "shell", "resource": "find * -delete*", "effect": "deny" },
     { "action": "shell", "resource": "find * -exec*", "effect": "ask" },
@@ -232,6 +235,7 @@
     { "action": "shell", "resource": "head *", "effect": "allow" },
     { "action": "shell", "resource": "tail *", "effect": "allow" },
     { "action": "shell", "resource": "cmp *", "effect": "allow" },
+    { "action": "shell", "resource": "tr *", "effect": "allow" },
     { "action": "shell", "resource": "diff *", "effect": "allow" },
     { "action": "shell", "resource": "diff *-r*", "effect": "ask" },
     { "action": "shell", "resource": "cut *", "effect": "allow" },
@@ -249,10 +253,11 @@
     { "action": "shell", "resource": "uniq *", "effect": "allow" },
     { "action": "shell", "resource": "comm *", "effect": "allow" },
 
-    // sed is general-purpose: `w` writes and `e` executes, so it prompts.
-    // In-place edits prompt as well: they are no longer hard-denied, so an
-    // approval covers them and a refuse still stops them.
+    // sed is general-purpose: `w` writes and `e` executes, so the catch-all
+    // asks. Read-only `sed -n` is allowed below; a later `-i` rule keeps
+    // in-place edits at `ask`, where an approval can cover them.
     { "action": "shell", "resource": "sed *", "effect": "ask" },
+    { "action": "shell", "resource": "sed -n *", "effect": "allow" },
     { "action": "shell", "resource": "sed -i*", "effect": "ask" },
     { "action": "shell", "resource": "sed * -i*", "effect": "ask" },
     { "action": "shell", "resource": "sed --in-place*", "effect": "ask" },
@@ -263,12 +268,14 @@
     { "action": "shell", "resource": "perl *-i*", "effect": "ask" },
     { "action": "shell", "resource": "perl *-pi*", "effect": "ask" },
 
-    // Git: inspection, staging, and stash allow; history changes prompt.
+    // Git: allow inspection, staging, and stash; prompt for history changes.
     // "Allow always" is durable; only a configured deny survives it. Push is
     // hard-denied under Policies.
     { "action": "shell", "resource": "git show *", "effect": "allow" },
     { "action": "shell", "resource": "git log *", "effect": "allow" },
     { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git remote -v *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch -vv *", "effect": "allow" },
     { "action": "shell", "resource": "git grep *", "effect": "allow" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },
     { "action": "shell", "resource": "git rev-list *", "effect": "allow" },
@@ -329,7 +336,7 @@
     // could match `..` traversal; use a policy for a hard block.
     { "action": "shell", "resource": "rm *", "effect": "ask" },
 
-    // Secret guards — keep last. Matched per command string, so any argument
+    // Secret guards, kept last. Matched per command string, so any argument
     // position trips them and a saved "Allow always" cannot override them.
     //
     // No `.env.example` shell exception: a later substring allow would also
@@ -456,7 +463,7 @@
     "review": {
       "description": "Reviews changes for correctness, regressions, and missing tests",
       "system": "Review against the governing documents. Report findings with severity and file references. Do not edit files.",
-      "model": "opencode-go/hungerg-free",
+      "model": "opencode-go/hy4-flash",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -465,29 +472,30 @@
       ],
     },
 
-    // Auxiliary agents: model overrides plus restated restrictions. general
-    // re-denies subagents because the global ask follows its shipped rule.
+    // Auxiliary agents: model overrides plus restated restrictions. `general`
+    // re-denies subagents because the global `ask` would override its shipped
+    // rule.
     "general": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/hy4-flash",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
     "explore": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/hy4-flash",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
       ],
     },
-    "compaction": { "model": "opencode-go/deepseek-v4.1-flash" },
+    "compaction": { "model": "opencode-go/hy4-flash" },
     "title": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/hy4-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode-go/hy4-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
