@@ -42,11 +42,11 @@
   "permissions": [
     // ---- External directory boundaries ----
     // V2 allows external_directory by default; the catch-all restores a prompt.
-    // The private repository resolves to ~/project-tmp through .tmp.
+    // The private repository resolves to ~/project-ctrl through .tmp.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
     {
       "action": "external_directory",
-      "resource": "~/project-tmp/*",
+      "resource": "~/project-ctrl/*",
       "effect": "allow",
     },
     {
