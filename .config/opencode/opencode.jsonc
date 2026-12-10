@@ -13,9 +13,9 @@
     },
   },
 
-  // --- Session defaults -----------------------------------------------------
+  // --- Session and runtime defaults -----------------------------------------
   "model": "opencode-go/deepseek-v4.1-flash",
-  "default_agent": "plan",
+  "default_agent": "build",
   "share": "disabled",
   "compaction": {
     "auto": false,
@@ -65,7 +65,8 @@
     { "action": "subagent", "resource": "*", "effect": "ask" },
 
     // ---- Network ----
-    // Fetching and searching prompt; no site is pre-approved.
+    // Fetching and searching prompt by default; agent overrides are under
+    // Agents.
     { "action": "webfetch", "resource": "*", "effect": "ask" },
     { "action": "websearch", "resource": "*", "effect": "ask" },
 
@@ -118,8 +119,8 @@
     { "action": "read", "resource": "~/.pypirc", "effect": "deny" },
 
     // ---- Edit ----
-    // Mirror Read; edit also covers write and patch. An agent with a broad
-    // edit allow must restate these denies.
+    // Mirror Read's credential rules; edit also covers write and patch. An
+    // agent with a broad edit allow must restate these denies.
     { "action": "edit", "resource": "*", "effect": "allow" },
     { "action": "edit", "resource": "*.env", "effect": "deny" },
     { "action": "edit", "resource": "*.env.*", "effect": "deny" },
@@ -165,7 +166,7 @@
     { "action": "edit", "resource": "~/.vault-token", "effect": "deny" },
     { "action": "edit", "resource": "~/.pypirc", "effect": "deny" },
 
-    // The Go module cache is a read-only external allow; keep edit off it.
+    // Expose the Go module cache read-only: an external allow plus this deny.
     { "action": "edit", "resource": "~/go/pkg/mod/**", "effect": "deny" },
 
     // ---- Shell ----
@@ -175,8 +176,9 @@
     // Catch-all: unlisted commands prompt.
     { "action": "shell", "resource": "*", "effect": "ask" },
 
-    // Toolchain: build and test allow; fetches and code generation prompt
-    // because they can reach the network or execute code.
+    // Toolchain: build and test allow; fetches, code generation, and
+    // configuration writes prompt because they can reach the network, execute
+    // code, or change config.
     { "action": "shell", "resource": "go build *", "effect": "allow" },
     { "action": "shell", "resource": "go test *", "effect": "allow" },
     { "action": "shell", "resource": "go vet *", "effect": "allow" },
@@ -250,8 +252,8 @@
     { "action": "shell", "resource": "mkdir *", "effect": "allow" },
     { "action": "shell", "resource": "cp *", "effect": "ask" },
 
-    // Inspect file contents; grep/diff recursion prompts because it does not
-    // name the files it reads.
+    // Inspect file contents; grep/diff recursion prompts because recursion
+    // does not name the files it reads.
     { "action": "shell", "resource": "cat *", "effect": "allow" },
     { "action": "shell", "resource": "grep *", "effect": "allow" },
     { "action": "shell", "resource": "grep *-r*", "effect": "ask" },
@@ -291,7 +293,7 @@
     { "action": "shell", "resource": "comm *", "effect": "allow" },
 
     // sed is general-purpose: `w` writes and `e` executes, so every form asks.
-    // The `-i` rules keep in-place edits at `ask`, where an approval covers them.
+    // The `-i` rules are explicit restatements of that ask.
     { "action": "shell", "resource": "sed *", "effect": "ask" },
     { "action": "shell", "resource": "sed -i*", "effect": "ask" },
     { "action": "shell", "resource": "sed * -i*", "effect": "ask" },
@@ -299,6 +301,7 @@
     { "action": "shell", "resource": "sed * --in-place*", "effect": "ask" },
     { "action": "shell", "resource": "awk *", "effect": "ask" },
 
+    // perl is general-purpose too; every form asks.
     { "action": "shell", "resource": "perl *", "effect": "ask" },
     { "action": "shell", "resource": "perl *-i*", "effect": "ask" },
     { "action": "shell", "resource": "perl *-pi*", "effect": "ask" },
@@ -374,13 +377,13 @@
     { "action": "shell", "resource": "*git*--ext-diff*", "effect": "deny" },
     { "action": "shell", "resource": "*git*grep*-O*", "effect": "deny" },
 
-    // Fallback for unanalyzable compounds: a commit on the tail of an allowed
-    // command must still prompt. Keep before the secret guards.
+    // Belt and braces: commit stays at ask even if a later broad allow is
+    // added. The catch-all already asks today. Keep before the secret guards.
     { "action": "shell", "resource": "git -C * commit *", "effect": "ask" },
     { "action": "shell", "resource": "*&&*git*commit*", "effect": "ask" },
 
-    // Removal asks. Raw command text is not canonicalized, so a path allow
-    // could match `..` traversal; use a policy for a hard block.
+    // Removal asks. Raw command text is not canonicalized, so do not add path
+    // allows here; a policy can hard-block a literal command.
     { "action": "shell", "resource": "rm *", "effect": "ask" },
 
     // Secret guards, kept last. Matched per command string, so any argument
@@ -520,8 +523,9 @@
   // Agent rules append after the global array; a shipped read-only or deny-all
   // posture must be restated to survive the global allows.
   "agents": {
-    // Plan: shell denied; edits limited to ~/.opencode/plan, which sits outside
-    // the project, so its edit and external boundaries are opened explicitly.
+    // Plan: shell, execute, and subagents denied; edits limited to
+    // ~/.opencode/plan, which sits outside the project, so its edit and
+    // external boundaries are opened explicitly.
     "plan": {
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -568,9 +572,9 @@
       ],
     },
 
-    // Auxiliary agents: restated restrictions. `general`
-    // re-denies subagents because the global `ask` would override its shipped
-    // rule.
+    // Auxiliary agents: restated restrictions. `general` re-denies subagents
+    // and web tools, `explore` re-allows web after the global ask, and
+    // `title`/`summary` deny everything.
     "general": {
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
