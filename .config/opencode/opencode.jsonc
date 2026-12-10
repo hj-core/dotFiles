@@ -70,8 +70,8 @@
     { "action": "websearch", "resource": "*", "effect": "ask" },
 
     // ---- Read ----
-    // Allow all reads, then deny credentials. Mirror this list in Edit;
-    // `.env.example` is the only allow among the denials.
+    // Allow all reads, then deny credentials. Mirror the credential rules in
+    // Edit; `.env.example` is the only allow among the denials.
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
@@ -87,11 +87,7 @@
     { "action": "read", "resource": "*.npmrc", "effect": "deny" },
     { "action": "read", "resource": "*git-credentials", "effect": "deny" },
     { "action": "read", "resource": "*auth.json", "effect": "deny" },
-    {
-      "action": "read",
-      "resource": "*opencode/service.json",
-      "effect": "deny",
-    },
+    { "action": "read", "resource": "*service.json", "effect": "deny" },
     { "action": "read", "resource": "~/.ssh/**", "effect": "deny" },
     { "action": "read", "resource": "~/.aws/**", "effect": "deny" },
     { "action": "read", "resource": "~/.kube/**", "effect": "deny" },
@@ -99,6 +95,23 @@
     { "action": "read", "resource": "~/.m2/settings*.xml", "effect": "deny" },
     { "action": "read", "resource": "~/.config/gh/**", "effect": "deny" },
     { "action": "read", "resource": "~/.gnupg/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/gcloud/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.azure/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.terraform.d/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.password-store/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/rclone/**", "effect": "deny" },
+    {
+      "action": "read",
+      "resource": "~/.config/git/credentials",
+      "effect": "deny",
+    },
+    { "action": "read", "resource": "~/.gitconfig", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/heroku/**", "effect": "deny" },
+    {
+      "action": "read",
+      "resource": "~/.local/share/keyrings/**",
+      "effect": "deny",
+    },
     { "action": "read", "resource": "~/.pgpass", "effect": "deny" },
     { "action": "read", "resource": "~/.my.cnf", "effect": "deny" },
     { "action": "read", "resource": "~/.vault-token", "effect": "deny" },
@@ -122,11 +135,7 @@
     { "action": "edit", "resource": "*.npmrc", "effect": "deny" },
     { "action": "edit", "resource": "*git-credentials", "effect": "deny" },
     { "action": "edit", "resource": "*auth.json", "effect": "deny" },
-    {
-      "action": "edit",
-      "resource": "*opencode/service.json",
-      "effect": "deny",
-    },
+    { "action": "edit", "resource": "*service.json", "effect": "deny" },
     { "action": "edit", "resource": "~/.ssh/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.aws/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.kube/**", "effect": "deny" },
@@ -134,10 +143,30 @@
     { "action": "edit", "resource": "~/.m2/settings*.xml", "effect": "deny" },
     { "action": "edit", "resource": "~/.config/gh/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.gnupg/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/gcloud/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.azure/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.terraform.d/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.password-store/**", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/rclone/**", "effect": "deny" },
+    {
+      "action": "edit",
+      "resource": "~/.config/git/credentials",
+      "effect": "deny",
+    },
+    { "action": "edit", "resource": "~/.gitconfig", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/heroku/**", "effect": "deny" },
+    {
+      "action": "edit",
+      "resource": "~/.local/share/keyrings/**",
+      "effect": "deny",
+    },
     { "action": "edit", "resource": "~/.pgpass", "effect": "deny" },
     { "action": "edit", "resource": "~/.my.cnf", "effect": "deny" },
     { "action": "edit", "resource": "~/.vault-token", "effect": "deny" },
     { "action": "edit", "resource": "~/.pypirc", "effect": "deny" },
+
+    // The Go module cache is a read-only external allow; keep edit off it.
+    { "action": "edit", "resource": "~/go/pkg/mod/**", "effect": "deny" },
 
     // ---- Shell ----
     // Shell resources are scanner-produced strings; compounds can produce
@@ -155,6 +184,8 @@
     { "action": "shell", "resource": "go doc *", "effect": "allow" },
     { "action": "shell", "resource": "go list *", "effect": "allow" },
     { "action": "shell", "resource": "go env *", "effect": "allow" },
+    { "action": "shell", "resource": "go env -w*", "effect": "ask" },
+    { "action": "shell", "resource": "go env -u*", "effect": "ask" },
     { "action": "shell", "resource": "go run *", "effect": "ask" },
     { "action": "shell", "resource": "go generate *", "effect": "ask" },
     { "action": "shell", "resource": "go mod *", "effect": "ask" },
@@ -208,8 +239,8 @@
     // flag can execute code. `-delete`, `-ok`, `-fprint*`, and `-fls*` remain
     // denied.
     { "action": "shell", "resource": "find *", "effect": "allow" },
-    { "action": "shell", "resource": "find * -delete*", "effect": "deny" },
     { "action": "shell", "resource": "find * -exec*", "effect": "ask" },
+    { "action": "shell", "resource": "find * -delete*", "effect": "deny" },
     { "action": "shell", "resource": "find * -ok*", "effect": "deny" },
     { "action": "shell", "resource": "find * -fprint*", "effect": "deny" },
     { "action": "shell", "resource": "find * -fls*", "effect": "deny" },
@@ -225,6 +256,12 @@
     { "action": "shell", "resource": "grep *", "effect": "allow" },
     { "action": "shell", "resource": "grep *-r*", "effect": "ask" },
     { "action": "shell", "resource": "grep *-R*", "effect": "ask" },
+    {
+      "action": "shell",
+      "resource": "grep *--directories=recurse*",
+      "effect": "ask",
+    },
+    { "action": "shell", "resource": "grep *-d recurse*", "effect": "ask" },
     { "action": "shell", "resource": "rg *", "effect": "allow" },
     { "action": "shell", "resource": "rg *--hidden*", "effect": "ask" },
     { "action": "shell", "resource": "rg *-uu*", "effect": "ask" },
@@ -253,11 +290,9 @@
     { "action": "shell", "resource": "uniq *", "effect": "allow" },
     { "action": "shell", "resource": "comm *", "effect": "allow" },
 
-    // sed is general-purpose: `w` writes and `e` executes, so the catch-all
-    // asks. Read-only `sed -n` is allowed below; a later `-i` rule keeps
-    // in-place edits at `ask`, where an approval can cover them.
+    // sed is general-purpose: `w` writes and `e` executes, so every form asks.
+    // The `-i` rules keep in-place edits at `ask`, where an approval covers them.
     { "action": "shell", "resource": "sed *", "effect": "ask" },
-    { "action": "shell", "resource": "sed -n *", "effect": "allow" },
     { "action": "shell", "resource": "sed -i*", "effect": "ask" },
     { "action": "shell", "resource": "sed * -i*", "effect": "ask" },
     { "action": "shell", "resource": "sed --in-place*", "effect": "ask" },
@@ -274,8 +309,8 @@
     { "action": "shell", "resource": "git show *", "effect": "allow" },
     { "action": "shell", "resource": "git log *", "effect": "allow" },
     { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git remote -v *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch -vv *", "effect": "allow" },
+    { "action": "shell", "resource": "git remote -v", "effect": "allow" },
+    { "action": "shell", "resource": "git branch -vv", "effect": "allow" },
     { "action": "shell", "resource": "git grep *", "effect": "allow" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },
     { "action": "shell", "resource": "git rev-list *", "effect": "allow" },
@@ -327,6 +362,18 @@
       "effect": "ask",
     },
 
+    // Git allowlists carry options that write or execute despite the
+    // read-only subcommand: --output writes a file, -O opens a pager command,
+    // and --ext-diff runs an external diff driver.
+    { "action": "shell", "resource": "*git*--output*", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "*git*--open-files-in-pager*",
+      "effect": "deny",
+    },
+    { "action": "shell", "resource": "*git*--ext-diff*", "effect": "deny" },
+    { "action": "shell", "resource": "*git*grep*-O*", "effect": "deny" },
+
     // Fallback for unanalyzable compounds: a commit on the tail of an allowed
     // command must still prompt. Keep before the secret guards.
     { "action": "shell", "resource": "git -C * commit *", "effect": "ask" },
@@ -351,16 +398,11 @@
     { "action": "shell", "resource": "*.p12*", "effect": "deny" },
     { "action": "shell", "resource": "*.pfx*", "effect": "deny" },
     { "action": "shell", "resource": "*.jks*", "effect": "deny" },
-    { "action": "shell", "resource": "*.keystore*", "effect": "deny" },
     { "action": "shell", "resource": "*.netrc*", "effect": "deny" },
     { "action": "shell", "resource": "*.npmrc*", "effect": "deny" },
     { "action": "shell", "resource": "*git-credentials*", "effect": "deny" },
     { "action": "shell", "resource": "*auth.json*", "effect": "deny" },
-    {
-      "action": "shell",
-      "resource": "*opencode/service.json*",
-      "effect": "deny",
-    },
+    { "action": "shell", "resource": "*service.json*", "effect": "deny" },
     { "action": "shell", "resource": "*/.ssh*", "effect": "deny" },
     { "action": "shell", "resource": "*/.aws*", "effect": "deny" },
     { "action": "shell", "resource": "*/.kube*", "effect": "deny" },
@@ -368,6 +410,23 @@
     { "action": "shell", "resource": "*/.m2/settings*", "effect": "deny" },
     { "action": "shell", "resource": "*/.config/gh*", "effect": "deny" },
     { "action": "shell", "resource": "*/.gnupg*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.config/gcloud*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.azure*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.terraform.d*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.password-store*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.config/rclone*", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "*/.config/git/credentials*",
+      "effect": "deny",
+    },
+    { "action": "shell", "resource": "*/.gitconfig*", "effect": "deny" },
+    { "action": "shell", "resource": "*/.config/heroku*", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "*/.local/share/keyrings*",
+      "effect": "deny",
+    },
     { "action": "shell", "resource": "*/.pgpass*", "effect": "deny" },
     { "action": "shell", "resource": "*/.my.cnf*", "effect": "deny" },
     { "action": "shell", "resource": "*/.vault-token*", "effect": "deny" },
@@ -412,6 +471,49 @@
     },
     { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*/sudo *", "effect": "deny" },
+    // Wrappers that would otherwise hide a blocked command from the match.
+    {
+      "action": "tool.use",
+      "resource": "shell:env *git push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*/env *git push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:command *git push*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*/command *git push*",
+      "effect": "deny",
+    },
+    { "action": "tool.use", "resource": "shell:env * sudo*", "effect": "deny" },
+    {
+      "action": "tool.use",
+      "resource": "shell:*/env * sudo*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:command * sudo*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*/command * sudo*",
+      "effect": "deny",
+    },
+    { "action": "tool.use", "resource": "shell:doas *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/doas *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:pkexec *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/pkexec *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:su *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/su *", "effect": "deny" },
   ],
 
   // --- Agents ---------------------------------------------------------------
@@ -420,10 +522,7 @@
   "agents": {
     // Plan: shell denied; edits limited to ~/.opencode/plan, which sits outside
     // the project, so its edit and external boundaries are opened explicitly.
-    // Project-tmp stays readable for worktree sessions.
     "plan": {
-      "model": "opencode-go/deepseek-v4.1-flash#max",
-      "mode": "primary",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         {
@@ -436,21 +535,15 @@
           "resource": "~/.opencode/plan/*",
           "effect": "allow",
         },
-        {
-          "action": "external_directory",
-          "resource": "~/project-tmp/*",
-          "effect": "allow",
-        },
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "execute", "resource": "*", "effect": "deny" },
       ],
     },
 
     // Build: no local edit rules; a broad allow would append after the global
     // credential denies and defeat them.
     "build": {
-      "model": "opencode-go/deepseek-v4.1-flash#max",
-      "mode": "primary",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "review", "effect": "allow" },
@@ -463,39 +556,42 @@
     "review": {
       "description": "Reviews changes for correctness, regressions, and missing tests",
       "system": "Review against the governing documents. Report findings with severity and file references. Do not edit files.",
-      "model": "opencode-go/glm-5.3-flash#max",
+      "model": "opencode-go/subq-savant-1.4-free",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "execute", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
       ],
     },
 
-    // Auxiliary agents: model overrides plus restated restrictions. `general`
+    // Auxiliary agents: restated restrictions. `general`
     // re-denies subagents because the global `ask` would override its shipped
     // rule.
     "general": {
-      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
       ],
     },
     "explore": {
-      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "execute", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
       ],
     },
-    "compaction": { "model": "opencode-go/deepseek-v4.1-flash" },
     "title": {
-      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "opencode-go/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
