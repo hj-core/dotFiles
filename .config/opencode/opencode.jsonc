@@ -44,21 +44,9 @@
     // V2 allows external_directory by default; the catch-all restores a prompt.
     // The private repository resolves to ~/project-ctrl through .tmp.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
-    {
-      "action": "external_directory",
-      "resource": "~/project-ctrl/*",
-      "effect": "allow",
-    },
-    {
-      "action": "external_directory",
-      "resource": "~/go/pkg/mod/*",
-      "effect": "allow",
-    },
-    {
-      "action": "external_directory",
-      "resource": "/tmp/opencode/*",
-      "effect": "allow",
-    },
+    { "action": "external_directory", "resource": "~/project-ctrl/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/go/pkg/mod/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" },
 
     // ---- Subagents ----
     // Prompt by default. Build allows review and explore and denies the rest.
@@ -101,18 +89,10 @@
     { "action": "read", "resource": "~/.terraform.d/**", "effect": "deny" },
     { "action": "read", "resource": "~/.password-store/**", "effect": "deny" },
     { "action": "read", "resource": "~/.config/rclone/**", "effect": "deny" },
-    {
-      "action": "read",
-      "resource": "~/.config/git/credentials",
-      "effect": "deny",
-    },
+    { "action": "read", "resource": "~/.config/git/credentials", "effect": "deny" },
     { "action": "read", "resource": "~/.gitconfig", "effect": "deny" },
     { "action": "read", "resource": "~/.config/heroku/**", "effect": "deny" },
-    {
-      "action": "read",
-      "resource": "~/.local/share/keyrings/**",
-      "effect": "deny",
-    },
+    { "action": "read", "resource": "~/.local/share/keyrings/**", "effect": "deny" },
     { "action": "read", "resource": "~/.pgpass", "effect": "deny" },
     { "action": "read", "resource": "~/.my.cnf", "effect": "deny" },
     { "action": "read", "resource": "~/.vault-token", "effect": "deny" },
@@ -149,18 +129,10 @@
     { "action": "edit", "resource": "~/.terraform.d/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.password-store/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.config/rclone/**", "effect": "deny" },
-    {
-      "action": "edit",
-      "resource": "~/.config/git/credentials",
-      "effect": "deny",
-    },
+    { "action": "edit", "resource": "~/.config/git/credentials", "effect": "deny" },
     { "action": "edit", "resource": "~/.gitconfig", "effect": "deny" },
     { "action": "edit", "resource": "~/.config/heroku/**", "effect": "deny" },
-    {
-      "action": "edit",
-      "resource": "~/.local/share/keyrings/**",
-      "effect": "deny",
-    },
+    { "action": "edit", "resource": "~/.local/share/keyrings/**", "effect": "deny" },
     { "action": "edit", "resource": "~/.pgpass", "effect": "deny" },
     { "action": "edit", "resource": "~/.my.cnf", "effect": "deny" },
     { "action": "edit", "resource": "~/.vault-token", "effect": "deny" },
@@ -204,23 +176,30 @@
     { "action": "shell", "resource": "mvn -B test *", "effect": "allow" },
     { "action": "shell", "resource": "mvn -q verify *", "effect": "allow" },
     { "action": "shell", "resource": "mvn -B verify *", "effect": "allow" },
-    {
-      "action": "shell",
-      "resource": "mvn -B clean package *",
-      "effect": "allow",
-    },
+    { "action": "shell", "resource": "mvn -B clean package *", "effect": "allow" },
+
+    // pnpm: local project scripts and the listed tool binaries allow;
+    // installing, downloading, and other `pnpm exec` binaries still prompt.
+    // A script can run project code, as with go test and mvn test above.
+    { "action": "shell", "resource": "pnpm test *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm test:e2e *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm build *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm check *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm check:svelte *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm format:svelte *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm biome check *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm biome format *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm exec tsc *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm exec svelte-check *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm exec vitest *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm exec playwright test *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm peers check *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm list *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm config get *", "effect": "allow" },
 
     // Formatters used by the UI tooling.
-    {
-      "action": "shell",
-      "resource": "pnpm exec prettier *",
-      "effect": "allow",
-    },
-    {
-      "action": "shell",
-      "resource": "node_modules/.bin/prettier *",
-      "effect": "allow",
-    },
+    { "action": "shell", "resource": "pnpm exec prettier *", "effect": "allow" },
+    { "action": "shell", "resource": "node_modules/.bin/prettier *", "effect": "allow" },
 
     // Working directory: cd is inert; the prefixed command and target
     // directory are checked separately.
@@ -252,25 +231,21 @@
     { "action": "shell", "resource": "mkdir *", "effect": "allow" },
     { "action": "shell", "resource": "cp *", "effect": "ask" },
 
-    // Inspect file contents; grep/diff recursion prompts because recursion
-    // does not name the files it reads.
+    // Inspect file contents; grep recursion prompts because recursion does
+    // not name the files it reads.
     { "action": "shell", "resource": "cat *", "effect": "allow" },
     { "action": "shell", "resource": "grep *", "effect": "allow" },
     { "action": "shell", "resource": "grep *-r*", "effect": "ask" },
     { "action": "shell", "resource": "grep *-R*", "effect": "ask" },
-    {
-      "action": "shell",
-      "resource": "grep *--directories=recurse*",
-      "effect": "ask",
-    },
+    { "action": "shell", "resource": "grep *--directories=recurse*", "effect": "ask" },
     { "action": "shell", "resource": "grep *-d recurse*", "effect": "ask" },
     { "action": "shell", "resource": "rg *", "effect": "allow" },
     { "action": "shell", "resource": "rg *--hidden*", "effect": "ask" },
     { "action": "shell", "resource": "rg *-uu*", "effect": "ask" },
     { "action": "shell", "resource": "rg *--pre*", "effect": "deny" },
 
-    // Transform streams; in-place and general-purpose interpreters can write
-    // or execute, so they prompt or are denied.
+    // Transform streams; diff recursion prompts because it does not name the
+    // files it reads, and sort's output options can write, so they are denied.
     { "action": "shell", "resource": "head *", "effect": "allow" },
     { "action": "shell", "resource": "tail *", "effect": "allow" },
     { "action": "shell", "resource": "cmp *", "effect": "allow" },
@@ -280,11 +255,7 @@
     { "action": "shell", "resource": "cut *", "effect": "allow" },
 
     { "action": "shell", "resource": "sort *", "effect": "allow" },
-    {
-      "action": "shell",
-      "resource": "sort *--compress-program*",
-      "effect": "deny",
-    },
+    { "action": "shell", "resource": "sort *--compress-program*", "effect": "deny" },
     { "action": "shell", "resource": "sort -o*", "effect": "deny" },
     { "action": "shell", "resource": "sort * -o*", "effect": "deny" },
     { "action": "shell", "resource": "sort --output*", "effect": "deny" },
@@ -301,7 +272,8 @@
     { "action": "shell", "resource": "sed * --in-place*", "effect": "ask" },
     { "action": "shell", "resource": "awk *", "effect": "ask" },
 
-    // perl is general-purpose too; every form asks.
+    // perl is general-purpose too; every form asks. The `-i` rules restate
+    // that ask, as with sed.
     { "action": "shell", "resource": "perl *", "effect": "ask" },
     { "action": "shell", "resource": "perl *-i*", "effect": "ask" },
     { "action": "shell", "resource": "perl *-pi*", "effect": "ask" },
@@ -331,7 +303,7 @@
     { "action": "shell", "resource": "git restore *", "effect": "ask" },
     { "action": "shell", "resource": "git checkout *", "effect": "ask" },
 
-    // `git -C` mirrors. The repository stays unscoped because shell resources
+    // `git -C` mirrors. The repository is not matched because shell resources
     // are raw text; out-of-project repositories still cross the directory
     // boundary. Unmirrored subcommands fall through to the catch-all.
     { "action": "shell", "resource": "git -C * status *", "effect": "allow" },
@@ -339,46 +311,26 @@
     { "action": "shell", "resource": "git -C * log *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * show *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * grep *", "effect": "allow" },
-    {
-      "action": "shell",
-      "resource": "git -C * rev-parse *",
-      "effect": "allow",
-    },
+    { "action": "shell", "resource": "git -C * rev-parse *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * add *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * add -f*", "effect": "deny" },
     { "action": "shell", "resource": "git -C * add * -f*", "effect": "deny" },
-    {
-      "action": "shell",
-      "resource": "git -C * add --force*",
-      "effect": "deny",
-    },
-    {
-      "action": "shell",
-      "resource": "git -C * add * --force*",
-      "effect": "deny",
-    },
+    { "action": "shell", "resource": "git -C * add --force*", "effect": "deny" },
+    { "action": "shell", "resource": "git -C * add * --force*", "effect": "deny" },
     { "action": "shell", "resource": "git -C * stash *", "effect": "allow" },
     { "action": "shell", "resource": "git -C * stash clear*", "effect": "ask" },
-    {
-      "action": "shell",
-      "resource": "git -C * stash drop *",
-      "effect": "ask",
-    },
+    { "action": "shell", "resource": "git -C * stash drop *", "effect": "ask" },
 
     // Git allowlists carry options that write or execute despite the
     // read-only subcommand: --output writes a file, -O opens a pager command,
     // and --ext-diff runs an external diff driver.
     { "action": "shell", "resource": "*git*--output*", "effect": "deny" },
-    {
-      "action": "shell",
-      "resource": "*git*--open-files-in-pager*",
-      "effect": "deny",
-    },
+    { "action": "shell", "resource": "*git*--open-files-in-pager*", "effect": "deny" },
     { "action": "shell", "resource": "*git*--ext-diff*", "effect": "deny" },
     { "action": "shell", "resource": "*git*grep*-O*", "effect": "deny" },
 
     // Belt and braces: commit stays at ask even if a later broad allow is
-    // added. The catch-all already asks today. Keep before the secret guards.
+    // added. The catch-all already asks. Keep before the secret guards.
     { "action": "shell", "resource": "git -C * commit *", "effect": "ask" },
     { "action": "shell", "resource": "*&&*git*commit*", "effect": "ask" },
 
@@ -418,18 +370,10 @@
     { "action": "shell", "resource": "*/.terraform.d*", "effect": "deny" },
     { "action": "shell", "resource": "*/.password-store*", "effect": "deny" },
     { "action": "shell", "resource": "*/.config/rclone*", "effect": "deny" },
-    {
-      "action": "shell",
-      "resource": "*/.config/git/credentials*",
-      "effect": "deny",
-    },
+    { "action": "shell", "resource": "*/.config/git/credentials*", "effect": "deny" },
     { "action": "shell", "resource": "*/.gitconfig*", "effect": "deny" },
     { "action": "shell", "resource": "*/.config/heroku*", "effect": "deny" },
-    {
-      "action": "shell",
-      "resource": "*/.local/share/keyrings*",
-      "effect": "deny",
-    },
+    { "action": "shell", "resource": "*/.local/share/keyrings*", "effect": "deny" },
     { "action": "shell", "resource": "*/.pgpass*", "effect": "deny" },
     { "action": "shell", "resource": "*/.my.cnf*", "effect": "deny" },
     { "action": "shell", "resource": "*/.vault-token*", "effect": "deny" },
@@ -442,75 +386,23 @@
   // the command string, so nested execution is not covered.
   "policies": [
     { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
-    {
-      "action": "tool.use",
-      "resource": "shell:git -C * push *",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:git -c * push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:git --git-dir* push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:git --work-tree* push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:*/git push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:*/git * push*",
-      "effect": "deny",
-    },
+    { "action": "tool.use", "resource": "shell:git -C * push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git -c * push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git --git-dir* push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git --work-tree* push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/git push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/git * push*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*/sudo *", "effect": "deny" },
     // Wrappers that would otherwise hide a blocked command from the match.
-    {
-      "action": "tool.use",
-      "resource": "shell:env *git push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:*/env *git push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:command *git push*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:*/command *git push*",
-      "effect": "deny",
-    },
+    { "action": "tool.use", "resource": "shell:env *git push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/env *git push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:command *git push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/command *git push*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:env * sudo*", "effect": "deny" },
-    {
-      "action": "tool.use",
-      "resource": "shell:*/env * sudo*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:command * sudo*",
-      "effect": "deny",
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:*/command * sudo*",
-      "effect": "deny",
-    },
+    { "action": "tool.use", "resource": "shell:*/env * sudo*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:command * sudo*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/command * sudo*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:doas *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*/doas *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:pkexec *", "effect": "deny" },
@@ -529,16 +421,8 @@
     "plan": {
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
-        {
-          "action": "edit",
-          "resource": "~/.opencode/plan/**",
-          "effect": "allow",
-        },
-        {
-          "action": "external_directory",
-          "resource": "~/.opencode/plan/*",
-          "effect": "allow",
-        },
+        { "action": "edit", "resource": "~/.opencode/plan/**", "effect": "allow" },
+        { "action": "external_directory", "resource": "~/.opencode/plan/*", "effect": "allow" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "execute", "resource": "*", "effect": "deny" },
