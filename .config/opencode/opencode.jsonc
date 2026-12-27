@@ -8,7 +8,7 @@
     },
   },
 
-  "model": "opencode-go/deepseek-v4.1-flash",
+  "model": "commandcode/deepseek/deepseek-v4.1-flash",
   "default_agent": "build",
   "share": "disabled",
   "compaction": {
@@ -152,6 +152,7 @@
     { "action": "shell", "resource": "pnpm build *", "effect": "allow" },
     { "action": "shell", "resource": "pnpm check *", "effect": "allow" },
     { "action": "shell", "resource": "pnpm check:svelte *", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm quickcheck *", "effect": "allow" },
     { "action": "shell", "resource": "pnpm format:svelte *", "effect": "allow" },
     { "action": "shell", "resource": "pnpm biome check *", "effect": "allow" },
     { "action": "shell", "resource": "pnpm biome format *", "effect": "allow" },
@@ -370,7 +371,7 @@
 
     // Read-only; shell is denied with edit because interpreters and redirections can write.
     "review": {
-      "model": "opencode-go/glm-5.3-flash",
+      "model": "commandcode/z-ai/glm-5.3-flash",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -400,11 +401,11 @@
       ],
     },
     "title": {
-      "model": "opencode-go/hy4-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "opencode-go/hy4-flash",
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
