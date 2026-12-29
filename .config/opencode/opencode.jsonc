@@ -25,6 +25,8 @@
     },
   },
 
+  "model": "commandcode/alice",
+  "default_agent": "build",
   "share": "disabled",
   "compaction": {
     "auto": false,
@@ -362,8 +364,6 @@
     { "action": "tool.use", "resource": "shell:*/su *", "effect": "deny" },
   ],
 
-  "model": "commandcode/alice",
-  "default_agent": "build",
   "agents": {
     // Edits limited to ~/.opencode/plan.
     "plan": {
