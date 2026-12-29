@@ -1,14 +1,31 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "providers": {
+    "opencode-go": {
+      "models": {
+        "alice": { "modelID": "deepseek-v4.1-flash" },
+        "bob": { "modelID": "glm-5.3-flash" },
+        "richard": { "modelID": "deepseek-v4.1-flash" },
+      },
+    },
+    "vercel": {
+      "models": {
+        "alice": { "modelID": "deepseek/deepseek-v4.1-flash" },
+        "bob": { "modelID": "zai/glm-5.3-flash" },
+        "richard": { "modelID": "deepseek/deepseek-v4.1-flash" },
+      },
+    },
     "commandcode": {
-      "headers": {
-        "x-cmd-zdr": "1",
+      "headers": { "x-cmd-zdr": "1" },
+      "models": {
+        "alice": { "modelID": "deepseek/deepseek-v4.1-flash" },
+        "bob": { "modelID": "z-ai/glm-5.3-flash" },
+        "richard": { "modelID": "deepseek/deepseek-v4.1-flash" },
       },
     },
   },
 
-  "model": "commandcode/deepseek/deepseek-v4.1-flash",
+  "model": "vercel/alice",
   "default_agent": "build",
   "share": "disabled",
   "compaction": {
@@ -371,7 +388,7 @@
 
     // Read-only; shell is denied with edit because interpreters and redirections can write.
     "review": {
-      "model": "commandcode/z-ai/glm-5.3-flash",
+      "model": "commandcode/bob",
       "mode": "subagent",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
@@ -401,11 +418,11 @@
       ],
     },
     "title": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "commandcode/richard",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
     "summary": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "commandcode/richard",
       "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
     },
   },
